@@ -1,0 +1,265 @@
+= Sleep =
+Приостановка потока выполнения задач на указанный период времени. 
+
+'''Входные параметры'''
+* '''timeout''' - время приостановки потока (в милисекундах);
+
+'''Запись'''
+<pre>
+<!--Приостановить поток выполнения на 10 секунд-->
+<Task type="Sleep" timeout="10000"/>
+</pre>
+
+
+= Echo =
+Вывод значения в лог. Предназначено для отладки или фиксации результатов вычислений.
+
+'''Входные параметры'''
+* '''value''' - значение для вывода. Могут быть использованы параметры, означенные выше;
+
+'''Запись'''
+<pre>
+<!--Вывести сообщение в консоль-->
+<Task type="Echo" value="Ошибок:%ErrorsCount% Обращений:%RequestCount% -> %Availability%"/>
+</pre>
+
+= SetParam =
+Установка значения параметра. 
+
+'''Входные параметры'''
+* '''name''' - имя параметра;
+* '''value''' - значение параметра. Могут быть использованы параметры, означенные выше;
+
+Для установки значения параметра из файла используются следующие атрибуты:
+* '''filePath''' - путь к файлу;
+* '''encoding''' - кодировка файла;
+* '''skip''' - количество строк в файле, которое надо пропустить;
+* '''take''' - количество строк в файле, которое надо прочитать;
+
+'''Запись'''
+<pre>
+<!--Установить значение параметра ErrorsCount, значением первой строки файла отчета ErrorsCount.tsv-->
+<Task type="SetParam" name="ErrorsCount" filePath="Reports/%PREFIX%_ErrorsCount.tsv" skip="1" take="1"/>
+
+<!--Установить значение параметра Text, значением "Анализ статистики %PREFIX%" -->
+<Task type="SetParam" name="Text" value="Анализ статистики %PREFIX%"/>
+</pre>
+
+= SaveParam =
+Установка значения параметра. 
+
+'''Входные параметры'''
+* '''name''' - имя параметра;
+* '''filePath''' - путь к файлу;
+* '''encoding''' - кодировка файла (По умолчанию используется UTF-8);
+
+'''Запись'''
+<pre>
+<!--Сохранить значение параметра Message на диск-->
+<Task type="SaveParam" name="Message" filePath="d:\Report.htm"/>
+
+</pre>
+
+= Delete =
+Удаление файлов по маске
+
+'''Входные параметры'''
+* '''filter''' - путь с маской для удаления файлов;
+
+'''Запись'''
+<pre>
+    <!--Удаление отчетов *Count-->
+    <Task type="Delete" filter="Reports/*Count.tsv"/>
+    <!--Удаление отчета по пользователям-->
+    <Task type="Delete" filter="Reports/%PREFIX%_UsersReport.tsv"/>
+</pre>
+
+= Copy =
+Копирование файлов с возможностью агрегации.
+
+'''Входные параметры'''
+* '''source''' - путь-источник для копирования. В качестве значений могут быть использованы параметры, заданные выше и итератор дней обработки {day:yyMMdd};
+* '''destination''' - путь-назначение;
+
+'''Запись'''
+<pre>
+    <!--Задача копирования файлов, где {day:yyMMdd} итератор дней с форматом-->
+    <Task type="Copy" source="%IISLog%\u_ex{day:yyMMdd}.log" destination="Reports\%FromDate%_%ToDate%_IISLog.log"/>
+</pre>
+
+= FuzzyCompare =
+Вероятностное сравнение строк
+
+'''Входные параметры'''
+* '''path''' - путь к файлу обработки;
+
+'''Запись'''
+<pre>
+    <!--Агрегация TSV файла по текстам-->
+    <Task type="FuzzyCompare" path="Reports\%PREFIX%_TopErrors.tsv" />
+</pre>
+
+
+= LogParser =
+Запуск скрипта LogParser. Описание формата запроса и параметров запуска см. https://technet.microsoft.com/ru-ru/scriptcenter/dd919274.aspx
+
+'''Входные параметры'''
+* '''queryFile''' - путь к файлу-скрипту в формате LogParse. В файле могут быть использованы параметры, которые означены в ходе обработки;
+* '''headerRow''' - наличие строки-заголовков (для TSV);
+* '''outputFormat''' - формат вывода;
+* '''inputFormat''' - входной формат;
+* '''params''' - дополнительные параметры вызова LogParser (подробнее см. https://technet.microsoft.com/ru-ru/scriptcenter/dd919274.aspx);
+
+
+'''Запись'''
+<pre>
+    <!-- LogParser: Подготовка файла лога за период -->
+    <Task type="LogParser" queryFile="%ConfPath%\Queries\PrepareLogFile.sql" />
+    <!-- LogParser: Анализ лог файлов IIS -->
+    <Task type="LogParser" queryFile="%ConfPath%\Queries\IISCount.sql" inputFormat="IISW3C" />
+</pre>
+
+Полезные ссылки по LogParser:
+*Функции: http://logparserplus.com/Functions;
+*Примеры: http://logparserplus.com/Examples;
+= Mail=
+Формирование и отправка письма
+
+'''Входные параметры'''
+* '''from''' - адрес отправителя;
+* '''to''' - адрес получателя;
+* '''copy''' - копия. Возможно перечисление адресов, через ';';
+* '''subject''' - заголовок письма;
+* '''body''' - тело письма в HTML;
+* '''server''' - адрес почтового сервера;
+* '''port''' - порт почтового сервера;
+* '''user''' - пользователь аутентификации для отправки письма;
+* '''password''' - пароль пользователя аутентификации для отправки письма;
+* '''useSSL''' - признак использования SSL;
+* '''attachment''' - путь к файлу вложения;
+
+'''Запись'''
+<pre>
+    <!--Задача отправки почты с вложением-->
+    <Task type="Mail" to="%MailTo%" copy="%MailCopy%" attachment="Reports\%PREFIX_FULL%.zip"
+          subject="%PREFIX% статистика за %FromDate%" body="%Body%"
+          from="OIRobot@directum.ru" user="DIRECTUM\OIRobot" password="******"
+          server="ex-ch-01.directum.ru" port="25" useSSL="true" />
+</pre>
+
+= Message =
+Формирование итогового отчета (сообщения) по шаблону.
+
+'''Входные параметры'''
+* '''template''' - строковый шаблон;
+* '''templateFile''' - путь к файлу-шаблона;
+* '''outputParam''' - имя параметра для записи отчета;
+
+'''Шаблон'''
+Используется шаблоны mustache, в котором могут быть использованы параметры установленные в ходе обработки.
+<pre>
+<ul>  
+  <li><b>Доступность</b>: {{Availability}}%</li>
+  <li><b>Количество ошибок</b>: {{ErrorsCount}}</li>
+  <li><b>Количество обращений</b>: {{RequestCount}}</li>
+  <li><b>Макс количество пользователей (SBRTE)</b>: {{UsersReport}}</li>
+  <li><b>Количество пользователей Jazz</b>: {{JazzCount}}</li>
+  <li><b>Количество пользователей Solo-W</b>: {{SoloWCount}}</li>
+  <li><b>Количество пользователей Solo-A</b>: {{SoloACount}}</li>
+</ul>
+
+{{#if TopErrors}}
+<h2>Топ 20 ошибок</h2>
+<table>
+  {{#each TopErrors}}
+  <tr>
+    {{#each this}}
+    <td>{{this}}</td>
+    {{/each}}
+  </tr>
+  {{/each}}
+</table>
+{{/if}}
+</pre>
+
+
+'''Запись'''
+<pre>
+    <!--Формирование сообщения на основе шаблона и параметров-->
+    <Task type="Message" templateFile="%ConfPath%/Templates/Message.tpl" template="" outputParam="Body">
+      <Param name="TopErrors" file="Reports/%PREFIX%_TopErrors.tsv" mode="TSV" headerRow="false"/>
+      <Param name="TopWarnings" file="Reports/%PREFIX%_TopWarnings.tsv" mode="TSV" headerRow="false"/>
+
+      <Param name="UpdateTime" file="Reports/%PREFIX%_UpdateTime.tsv" mode="TSV" headerRow="true"/>
+      <Param name="OperationTypes" file="Reports/%PREFIX%_OperationTypes.tsv" mode="TSV" encoding="windows-1251" headerRow="true"/>
+
+      <Param name="SoloACount" file="Reports/%PREFIX%_SoloACount.tsv" mode="Text" headerRow="true"/>
+      <Param name="SoloWCount" file="Reports/%PREFIX%_SoloWCount.tsv" mode="Text" headerRow="true"/>
+      <Param name="JazzCount" file="Reports/%PREFIX%_JazzCount.tsv" mode="Text" headerRow="true"/>
+    </Task>
+</pre>
+
+= Zip =
+Архивирование файлов.
+
+'''Входные параметры'''
+* '''from''' - путь и маска для архивирования;
+* '''to''' - путь к сохранению архива;
+* '''deleteAfterArchive''' - признак удаления заархивированных файлов;
+
+'''Запись'''
+<pre>
+    <!--Задача архивирования файлов с удалением после архивирования-->
+    <Task type="Zip" from="Reports\" to="Reports\%PREFIX_FULL%.zip" deleteAfterArchive="true"/>
+</pre>
+
+= Expression =
+Вычисление выражения с использованием параметров и установкой значений вычисления в параметр. В качестве парсера используется компонента https://csharpeval.codeplex.com/
+
+'''Входные параметры'''
+* '''expression''' - выражение для вычисления. В выражении могут быть использованы параметры, означенные выше;
+* '''outputParam''' - параметр для записи результата вычисления. В качестве имени параметра, может быть использованы комбинации параметров, означенных выше;
+
+'''Примеры выражений'''
+* 100.0-((%ErrorsCount%.0/%RequestCount%)*100) - Вычисление процента доступности;
+* '%Report%'.Replace(' ','/') - замена строки;
+* 'Foobar'.Substring(0,3) - вернёт "Foo";
+* 1 + 2 - вернёт (int) 3;
+Подробнее см. https://csharpeval.codeplex.com/
+
+'''Запись'''
+<pre>
+<!--Вычисление процента доступности по количеству обращений и ошибок -->
+<Task type="Expression" expression="100.0-((%ErrorsCount%.0/%RequestCount%)*100)" outputParam="Availability"/>
+</pre>
+
+= Condition =
+Условный оператор.
+
+'''Входные параметры'''
+* '''expression''' - Выражение для проверки условия. Синтаксис см. в задаче '''Expression''';
+* '''tasks''' - Задачи которые будут отработаны, при выполнении условия. Описываются в стандартном формате;
+
+'''Запись'''
+<pre>
+    <Task type="Condition" expression="3>2">
+      <Task type="Echo" value="Условие выполнено"/>      
+      <Task type="Condition" expression="3&lt;2">
+        <Task type="Echo" value="Условие выполнено"/>
+      </Task>
+    </Task>
+</pre>
+
+= ReplaceStrings =
+Замена строк в файле по регулярным выражениям на хэш строки.
+
+'''Входные параметры'''
+* '''regularPath''' - путь-источник для файла с регулярными выражениями. Регулярные выражения пишутся построчно;
+* '''source''' - путь-источник для замены строк. В качестве значений могут быть использованы параметры, заданные выше и итератор дней обработки {day:yyMMdd};
+* '''destination''' - путь-назначение. Если параметр не задан, то будет перезаписан файл по пути-источнику;
+
+'''Запись'''
+<pre>
+  <!--Задача замены логинов в файле логов веба-->
+  <Task type="ReplaceStrings" regularPath="%ConfPath%\regulars.txt" source="Reports/%PREFIX%_%FromDate%_%ToDate%_Log.tsv" /> 
+</pre>
